@@ -1,0 +1,12 @@
+/* node build.mjs: tek dosyalık, çevrimdışı çalışan index.html üretir.
+   node build.mjs --site [hedef]: site sürümünü üretir (yoksa ../index.html). Arazi gömülmez, sayfa onu Arayuz/src/veri altından gerektikçe indirir. */
+import { build } from 'esbuild'; import fs from 'node:fs';
+const x = process.argv.indexOf('--site'), site = x > 0, hedef = site ? process.argv[x + 1] ?? '../index.html' : 'index.html';
+/* arka plan işçisi ayrı derlenir ve ana koda metin olarak girer: tek dosya kalır, file:// altında da çalışır */
+const isci = (await build({ entryPoints: ['src/pafta_isci.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022' })).outputFiles[0].text;
+const isciEk = { name: 'isci', setup(b) { b.onResolve({ filter: /^isci:/ }, (a) => ({ path: a.path, namespace: 'isci' })); b.onLoad({ filter: /.*/, namespace: 'isci' }, () => ({ contents: isci, loader: 'text' })); } };
+const o = await build({ entryPoints: ['src/ana.js'], plugins: [isciEk], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', external: ['module', 'node:*', 'fs', 'path', 'url'], loader: { '.json': 'json' }, define: { VERI_KOKU: site ? '"Arayuz/src/veri"' : 'null' }, logOverride: { 'empty-import-meta': 'silent' } });
+const F = 'node_modules/@fontsource-variable/mona-sans/files/mona-sans-', aralik = { latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215', 'latin-ext': 'U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F' };
+const yazi = Object.entries(aralik).map(([a, r]) => `@font-face{font-family:"Mona Sans";font-weight:200 900;font-stretch:75% 125%;font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(`${F}${a}-wdth-normal.woff2`).toString('base64')}) format("woff2");unicode-range:${r}}`).join('');
+const kod = o.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), arazi = site ? '' : ['arazi', 'uzak'].flatMap((k) => fs.readdirSync(`src/veri/${k}`).map((f) => `<script type="application/json" id="${k}-${f.replace('.json', '')}">${fs.readFileSync(`src/veri/${k}/${f}`, 'utf8')}</script>`)).join('\n'), h = fs.readFileSync('src/sayfa.html', 'utf8').replace('/*STIL*/', () => yazi + fs.readFileSync('src/stil.css', 'utf8')).replace('<!--ARAZI-->', () => arazi).replace('/*KOD*/', () => kod);
+fs.writeFileSync(hedef, h); console.log(hedef, (fs.statSync(hedef).size / 1024).toFixed(0), 'KB');

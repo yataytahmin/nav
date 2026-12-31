@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roket iniş takibi</title>
+<script>try{if(localStorage.getItem("tema")==="koyu")document.documentElement.dataset.tema="koyu"}catch{}</script>
+<style>/*STIL*/</style>
+</head>
+<body>
+<main id="uyg">
+  <header id="ust">
+    <button id="ucusBtn" aria-haspopup="dialog" title="Uçuş seç"><svg id="ucusSil" aria-hidden="true"></svg><span><b id="ucusAd"></b><small id="ucusAlt"></small></span><i aria-hidden="true"></i></button>
+    <button id="tema" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="ay" d="M8.2 2.2A8 8 0 1 0 17.8 12 6.6 6.6 0 0 1 8.2 2.2z"/><path class="gunes" d="M10 5.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zM9.2 1h1.6v2.8H9.2zM9.2 16.2h1.6V19H9.2zM1 9.2h2.8v1.6H1zM16.2 9.2H19v1.6h-2.8zM3.1 4.2l1.1-1.1 2 2-1.1 1.1zM13.8 14.9l1.1-1.1 2 2-1.1 1.1zM3.1 15.8l2-2 1.1 1.1-2 2zM13.8 5.1l2-2 1.1 1.1-2 2z"/></svg></button>
+    <div id="mod" class="secim" role="group" aria-label="Görünüş"><button data-m="2" aria-pressed="true">2D</button><button data-m="3" aria-pressed="false">3D</button></div>
+  </header>
+
+  <div id="gorus">
+    <canvas id="t2" aria-label="Üstten harita: roketin gerçek konumu, tahmini konumu ve arama alanı" role="img"></canvas>
+    <canvas id="t3" aria-label="Üç boyutlu görünüş: roket ve tahmini konumdaki hayaleti" role="img" hidden></canvas>
+    <div id="etiketler" aria-hidden="true"><span id="eG" class="et g">Gerçek</span><span id="eH" class="et h">Tahmin</span></div>
+    <p id="hata3" hidden></p>
+    <p id="yukle3" hidden>Arazi hazırlanıyor</p>
+    <p id="buy" hidden></p>
+    <div id="kam" role="group" aria-label="Kamera"></div>
+    <p id="yerAd"><b></b><span></span></p>
+  </div>
+
+  <aside id="panel" aria-label="Uçuş durumu">
+    <section id="durum" aria-live="polite"><h2 id="dBas"></h2><p id="dAlt"></p></section>
+    <section id="isabet"></section>
+    <div id="sekme" role="tablist" aria-label="Ayrıntılar">
+      <button role="tab" id="s-olcum" aria-controls="p-olcum" aria-selected="true">Ölçümler</button>
+      <button role="tab" id="s-ruzgar" aria-controls="p-ruzgar" aria-selected="false" tabindex="-1">Rüzgâr</button>
+      <button role="tab" id="s-roket" aria-controls="p-roket" aria-selected="false" tabindex="-1">Roket</button>
+      <button role="tab" id="s-goruntu" aria-controls="p-goruntu" aria-selected="false" tabindex="-1" hidden>Görüntü</button>
+    </div>
+    <div id="p-olcum" role="tabpanel" aria-labelledby="s-olcum"><dl id="deger"></dl><div id="gul"></div></div>
+    <div id="p-ruzgar" role="tabpanel" aria-labelledby="s-ruzgar" hidden>
+      <section id="rz">
+        <label class="anahtar"><span>Rüzgârla birleştirilmiş tahmini kullan</span><input type="checkbox" role="switch" id="rzAc"></label>
+        <p id="rzNe">Hava servisinden (Open-Meteo) alınan rüzgârı roketin verisiyle birleştirip ikinci bir tahmin üretir. Hesap burada yapılır, rokete bir şey gönderilmez.</p>
+        <div id="rzIc" hidden>
+          <div id="rzKay" class="secim" role="radiogroup" aria-label="Rüzgâr kaynağı"><button type="button" role="radio" data-k="ucus">Uçuş saati</button><button type="button" role="radio" data-k="canli">Canlı</button></div>
+          <p id="rzBilgi"></p>
+          <div id="rzCanli" hidden>
+            <label>Konum <select id="rzYer"><option value="saha">Fırlatma yeri</option><option value="tahmin">Tahmin edilen konum</option><option value="elle">Koordinat yaz</option></select></label>
+            <label id="rzKooK" hidden>Enlem, boylam <input id="rzKoo" type="text" autocomplete="off" spellcheck="false" placeholder="39.3900, -8.2895"></label>
+            <label>Saat <select id="rzSaat"></select></label>
+            <label class="anahtar"><span>10 dakikada bir yenile</span><input type="checkbox" role="switch" id="rzOto"></label>
+            <button type="button" id="rzCek" class="dolu">Canlı rüzgârı çek</button>
+            <p id="rzDurum" role="status"></p>
+          </div>
+          <table id="rzTab" hidden><thead><tr><th scope="col">Yükseklik</th><th scope="col">Rüzgâr</th><th scope="col">Estiği yön</th></tr></thead><tbody></tbody></table>
+          <p id="rzBekle" hidden></p>
+        </div>
+      </section>
+    </div>
+    <div id="p-roket" role="tabpanel" aria-labelledby="s-roket" hidden><section id="roket"><h2 id="rAd"></h2><p id="rEkip"></p><svg id="rCiz" role="img"></svg><p id="rMotor"></p><p id="rKay"></p><h3>Bu uçuşun verisi</h3><div id="rNot"></div></section></div>
+    <div id="p-goruntu" role="tabpanel" aria-labelledby="s-goruntu" hidden>
+      <label id="kalK">Kalite <select id="kal"><option value="oto">Otomatik</option><option value="yuksek">Yüksek</option><option value="denge">Dengeli</option><option value="hizli">Hızlı</option></select></label>
+      <div id="ayL"></div><button id="ayS" type="button">Önerilen değerlere dön</button>
+    </div>
+  </aside>
+  <button id="panelAc" aria-expanded="false" aria-controls="panel">Ayrıntılar</button>
+
+  <footer id="alt">
+    <div id="tus">
+      <button id="oyn"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="oynS" d="M5 3l12 7-12 7z"/></svg><span id="oynY" class="gizli">Oynat</span></button>
+      <button id="bas" title="Uçuşun başına dön"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h2v12H4zM16.5 4v12L7.5 10z"/></svg><span class="gizli">Başa dön</span></button>
+      <label class="hiz"><span class="gizli">Oynatma hızı</span><select id="hiz" title="Oynatma hızı"><option value="0.1">0,1×</option><option value="0.25">0,25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option></select></label>
+      <span id="sure"></span>
+      <span class="bos"></span>
+      <span id="kesA">GPS kesintisi</span>
+      <div id="kes" class="secim" role="radiogroup" aria-label="GPS ne zaman kesilsin"><button role="radio" data-k="yok">Yok</button><button role="radio" data-k="1000">1000 m altında</button><button role="radio" data-k="300">300 m altında</button></div>
+      <button id="simdi">GPS'i şimdi kes</button>
+    </div>
+    <div id="zaman" tabindex="0" role="slider" aria-label="Uçuş zamanı"><canvas id="zc"></canvas></div>
+  </footer>
+</main>
+
+<dialog id="raf" aria-labelledby="rafB">
+  <div id="rafUst"><h2 id="rafB">Uçuş seç</h2><p id="rafAlt"></p><button id="rafKapat">Kapat</button></div>
+  <div id="rafIc"><div id="kaydir"><div id="dizi" role="group" aria-label="Roketler, aynı ölçekte"></div></div><div id="liste"></div></div>
+</dialog>
+<!--ARAZI-->
+<script>/*KOD*/</script>
+</body>
+</html>
